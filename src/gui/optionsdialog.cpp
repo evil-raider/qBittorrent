@@ -370,6 +370,7 @@ void OptionsDialog::loadBehaviorTabOptions()
 
 #ifdef Q_OS_WIN
     m_ui->checkShowProgressInTaskbar->setChecked(pref->isTaskbarProgressEnabled());
+    m_ui->checkShowProgressInTaskbar->setToolTip(tr("To also show partially downloaded stopped torrents as paused when no downloads are active, enable \"Show stopped downloads as paused in taskbar\" in Advanced settings."));
 #else
     m_ui->checkShowProgressInTaskbar->hide();
 #endif

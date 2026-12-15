@@ -63,7 +63,7 @@ public:
     explicit WindowsTaskbar(QWidget *window, QObject *parent = nullptr);
     ~WindowsTaskbar() override;
 
-    static ProgressInfo calculateProgress();
+    static ProgressInfo calculateProgress(bool includeStoppedAsPaused = false);
 
 private:
     struct NativeState;
@@ -86,6 +86,7 @@ private:
     bool m_comInitialized = false;
     bool m_taskbarButtonCreated = false;
     bool m_enabled = false;
+    bool m_stoppedAsPaused = false;
 
     ProgressInfo m_currentProgress;
     ProgressInfo m_appliedProgress;

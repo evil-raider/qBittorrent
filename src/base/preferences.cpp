@@ -1560,6 +1560,19 @@ void Preferences::setTaskbarProgressEnabled(const bool enabled)
 
     setValue(u"Preferences/Desktop/ShowProgressInTaskbar"_s, enabled);
 }
+
+bool Preferences::isTaskbarStoppedAsPausedEnabled() const
+{
+    return value(u"Preferences/Desktop/ShowStoppedProgressInTaskbar"_s, false);
+}
+
+void Preferences::setTaskbarStoppedAsPausedEnabled(const bool enabled)
+{
+    if (enabled == isTaskbarStoppedAsPausedEnabled())
+        return;
+
+    setValue(u"Preferences/Desktop/ShowStoppedProgressInTaskbar"_s, enabled);
+}
 #endif
 
 #ifdef Q_OS_MACOS

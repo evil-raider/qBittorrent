@@ -318,6 +318,8 @@ public:
 #ifdef Q_OS_WIN
     bool isTaskbarProgressEnabled() const;
     void setTaskbarProgressEnabled(bool enabled);
+    bool isTaskbarStoppedAsPausedEnabled() const;
+    void setTaskbarStoppedAsPausedEnabled(bool enabled);
 #endif
 #ifdef Q_OS_MACOS
     bool isSpeedInDockEnabled() const;

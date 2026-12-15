@@ -111,6 +111,7 @@ private:
     // OS dependent settings
 #ifdef Q_OS_WIN
     QComboBox m_comboBoxOSMemoryPriority;
+    QCheckBox m_checkBoxTaskbarStoppedAsPaused;
 #endif
 
 #ifndef Q_OS_MACOS

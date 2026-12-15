@@ -96,6 +96,7 @@ WindowsTaskbar::WindowsTaskbar(QWidget *window, QObject *parent)
     if (const auto *pref = Preferences::instance())
     {
         m_enabled = pref->isTaskbarProgressEnabled();
+        m_stoppedAsPaused = pref->isTaskbarStoppedAsPausedEnabled();
         connect(pref, &Preferences::changed, this, &WindowsTaskbar::onPreferencesChanged);
     }
 
@@ -156,7 +157,7 @@ WindowsTaskbar::~WindowsTaskbar()
     }
 }
 
-WindowsTaskbar::ProgressInfo WindowsTaskbar::calculateProgress()
+WindowsTaskbar::ProgressInfo WindowsTaskbar::calculateProgress(const bool includeStoppedAsPaused)
 {
     const auto *btSession = BitTorrent::Session::instance();
     if (!btSession)
@@ -165,14 +166,26 @@ WindowsTaskbar::ProgressInfo WindowsTaskbar::calculateProgress()
     bool hasDownloading = false;
     quint64 totalWanted = 0;
     quint64 totalCompleted = 0;
+    quint64 stoppedWanted = 0;
+    quint64 stoppedCompleted = 0;
+
+    constexpr quint64 maxU64 = std::numeric_limits<quint64>::max();
+    const auto addSaturated = [](quint64 &acc, const quint64 value)
+    {
+        acc = (value > (maxU64 - acc)) ? maxU64 : (acc + value);
+    };
 
     const QList<BitTorrent::Torrent *> torrents = btSession->torrents();
     for (const BitTorrent::Torrent *torrent : torrents)
     {
-        if (!torrent || torrent->isStopped() || !torrent->isDownloading())
+        if (!torrent || !torrent->isDownloading())
             continue;
 
-        hasDownloading = true;
+        const bool isStopped = torrent->isStopped();
+        if (!isStopped)
+            hasDownloading = true;
+        else if (!includeStoppedAsPaused)
+            continue;
 
         if (!torrent->hasMetadata())
             continue;
@@ -184,13 +197,25 @@ WindowsTaskbar::ProgressInfo WindowsTaskbar::calculateProgress()
         const auto wanted = static_cast<quint64>(wantedSize);
         const auto completed = static_cast<quint64>(std::clamp<qlonglong>(torrent->completedSize(), 0, wantedSize));
 
-        constexpr quint64 maxU64 = std::numeric_limits<quint64>::max();
-        totalWanted = (wanted > (maxU64 - totalWanted)) ? maxU64 : (totalWanted + wanted);
-        totalCompleted = (completed > (maxU64 - totalCompleted)) ? maxU64 : (totalCompleted + completed);
+        if (!isStopped)
+        {
+            addSaturated(totalWanted, wanted);
+            addSaturated(totalCompleted, completed);
+        }
+        else if (completed > 0)
+        {
+            addSaturated(stoppedWanted, wanted);
+            addSaturated(stoppedCompleted, completed);
+        }
     }
 
     if (!hasDownloading)
+    {
+        if (includeStoppedAsPaused && (stoppedWanted > 0))
+            return {ProgressState::Paused, scaleProgress(stoppedCompleted, stoppedWanted)};
+
         return {};
+    }
 
     if (btSession->isPaused())
     {
@@ -281,7 +306,7 @@ void WindowsTaskbar::update()
     if (m_taskbarButtonCreated && !m_native->taskbarList)
         initializeTaskbarList();
 
-    m_currentProgress = calculateProgress();
+    m_currentProgress = calculateProgress(m_stoppedAsPaused);
     applyProgress();
 }
 
@@ -292,10 +317,12 @@ void WindowsTaskbar::onPreferencesChanged()
         return;
 
     const bool enabled = pref->isTaskbarProgressEnabled();
-    if (enabled == m_enabled)
+    const bool stoppedAsPaused = pref->isTaskbarStoppedAsPausedEnabled();
+    if ((enabled == m_enabled) && (stoppedAsPaused == m_stoppedAsPaused))
         return;
 
     m_enabled = enabled;
+    m_stoppedAsPaused = stoppedAsPaused;
     if (m_enabled)
     {
         scheduleUpdate();

@@ -123,6 +123,9 @@ namespace
         ENABLE_ICONS_IN_MENUS,
         USE_ATTACHED_ADD_NEW_TORRENT_DIALOG,
 #endif
+#ifdef Q_OS_WIN
+        TASKBAR_STOPPED_AS_PAUSED,
+#endif
         // embedded tracker
         TRACKER_STATUS,
         TRACKER_PORT,
@@ -390,6 +393,9 @@ void AdvancedSettings::saveAdvancedSettings() const
 #ifndef Q_OS_MACOS
     pref->setIconsInMenusEnabled(m_checkBoxIconsInMenusEnabled.isChecked());
     pref->setAddNewTorrentDialogAttached(m_checkBoxAttachedAddNewTorrentDialog.isChecked());
+#endif
+#ifdef Q_OS_WIN
+    pref->setTaskbarStoppedAsPausedEnabled(m_checkBoxTaskbarStoppedAsPaused.isChecked());
 #endif
 
     // Tracker
@@ -955,6 +961,11 @@ void AdvancedSettings::loadAdvancedSettings()
 
     m_checkBoxAttachedAddNewTorrentDialog.setChecked(pref->isAddNewTorrentDialogAttached());
     addRow(USE_ATTACHED_ADD_NEW_TORRENT_DIALOG, tr("Attach \"Add new torrent\" dialog to main window"), &m_checkBoxAttachedAddNewTorrentDialog);
+#endif
+#ifdef Q_OS_WIN
+    m_checkBoxTaskbarStoppedAsPaused.setChecked(pref->isTaskbarStoppedAsPausedEnabled());
+    m_checkBoxTaskbarStoppedAsPaused.setToolTip(tr("When no downloads are active, display partially downloaded stopped torrents (> 0%) as paused on the taskbar icon."));
+    addRow(TASKBAR_STOPPED_AS_PAUSED, tr("Show stopped downloads as paused in taskbar"), &m_checkBoxTaskbarStoppedAsPaused);
 #endif
     // Tracker State
     m_checkBoxTrackerStatus.setChecked(session->isTrackerEnabled());
